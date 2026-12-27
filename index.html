@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>人性手札・多劇本敘事沙盒</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-16-9 mobile-tab-map">
+  <div id="broadcast-stage" class="broadcast-stage">
+    <!-- Top Journal Desk Header (Mobile RWD Optimized) -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <div class="hud-brand">
+          <span class="brand-seal">手札</span>
+          <div class="brand-title-wrap">
+            <div class="brand-select-row">
+              <select id="scenario-select" class="scenario-select" aria-label="切換劇本"></select>
+              <span id="live-sync-dot" class="sync-pill" title="即時連線同步中">● 同步</span>
+            </div>
+            <p id="hud-subtitle" class="brand-sub">載入劇本世界觀與場景中⋯⋯</p>
+          </div>
+        </div>
+        <div class="hud-clock-cluster">
+          <div class="tape-clock" id="hud-clock">DAY 1 · --:-- · Tick 0</div>
+          <div class="hud-stats-line">
+            <span id="hud-timescale" class="timescale-badge">60分鐘</span>
+            <span id="hud-alive">存活 --/--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions-strip" role="toolbar" aria-label="檢視與互動工具列">
+        <button id="btn-floorplan-view" class="desk-btn active" type="button">🏠 場景平面圖</button>
+        <button id="btn-worldmap-view" class="desk-btn" type="button">🧭 世界地圖</button>
+        <button id="btn-story-modal" class="desk-btn accent-story" type="button">📖 本回故事集</button>
+        <button id="btn-chronicle-modal" class="desk-btn" type="button">📜 歷史回合</button>
+        <button id="btn-charter-modal" class="desk-btn" type="button">⚖️ 世界觀</button>
+        <button id="btn-privacy-toggle" class="desk-btn hidden" type="button">🕵️ 遮蔽私密動機</button>
+        <button id="btn-16-9" class="desk-btn desktop-only active" type="button">📺 16:9 寬螢幕</button>
+        <button id="btn-9-16" class="desk-btn desktop-only" type="button">📱 9:16 直式</button>
+        <button id="btn-observer-modal" class="desk-btn accent-oracle" type="button">👁️ 觀察者事件</button>
+        <button id="btn-next-tick" class="desk-btn accent-primary" type="button">⏭️ 推進下一回</button>
+      </div>
+    </header>
+
+    <!-- Historical Turn Scrubber -->
+    <nav class="tick-timeline-bar" aria-label="回合時間軸">
+      <button id="btn-prev-tick" class="desk-btn nav-pill" type="button">◀ 上一回</button>
+      <div id="tick-pills-track" class="tick-pills-track"></div>
+      <button id="btn-fwd-tick" class="desk-btn nav-pill" type="button">下一回 ▶</button>
+      <span id="viewing-mode-badge" class="viewing-badge latest">🟢 最新現場</span>
+    </nav>
+
+    <!-- Current Episode Narrative Banner -->
+    <section class="narrative-strip" id="narrative-strip">
+      <div class="narrative-meta">
+        <span class="narrative-tag" id="tick-headline-tag">本回焦點</span>
+        <span class="weather-chip" id="hud-weather">環境載入中</span>
+        <span class="tension-chip" id="hud-tension">張力 --</span>
+      </div>
+      <p id="creator-narrative-text" class="narrative-body">正在同步世界狀態⋯⋯</p>
+      <div id="ending-banner" class="ending-banner hidden"></div>
+    </section>
+
+    <!-- Main Content Grid: Left (Poster + Painted Scene Map), Right (Avatar Portrait Cards), Third Mobile Panel (Story Stream) -->
+    <main class="main-grid">
+      <!-- Column 1: Per-Turn Episode Poster + Exquisite Architectural Scene Map -->
+      <section class="map-column panel-map">
+        <div id="episode-poster-card" class="poster-card">
+          <div class="poster-media-wrap" id="poster-media-wrap">
+            <img id="episode-poster-img" alt="本回劇照海報" />
+            <div id="poster-placeholder" class="poster-placeholder hidden">
+              <span class="poster-ph-icon">🎬</span>
+              <span id="poster-ph-text">本回海報準備中</span>
+            </div>
+            <div class="poster-overlay">
+              <div class="poster-badge-row">
+                <span class="poster-badge" id="episode-poster-badge">Tick 0 劇照海報</span>
+                <span class="poster-env-tag" id="episode-poster-env"></span>
+              </div>
+              <div class="poster-headline" id="episode-poster-headline">載入中⋯⋯</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-frame">
+          <div class="map-title-bar">
+            <span id="region-title">📍 場景平面圖</span>
+            <div class="map-legend">
+              <span><i class="dot alive"></i>存活</span>
+              <span><i class="dot captive"></i>受困/高壓</span>
+              <span><i class="dot sound"></i>聲響</span>
+              <span><i class="dot threat"></i>威脅</span>
+            </div>
+          </div>
+          <div class="map-canvas-wrap" id="map-canvas-wrap">
+            <div class="map-zoom-controls">
+              <button id="btn-zoom-in" class="desk-btn map-zoom-btn" type="button" title="放大場景">＋</button>
+              <button id="btn-zoom-out" class="desk-btn map-zoom-btn" type="button" title="縮小場景">－</button>
+              <button id="btn-reset-zoom" class="desk-btn btn-reset-zoom-float" type="button">🔍 全圖</button>
+            </div>
+            <svg id="atlas-svg" viewBox="0 0 1200 820" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <p class="map-touch-hint">💡 點擊頭像棋子可開啟該角色故事手札；雙指或右上＋/－可縮放拖曳地圖</p>
+        </div>
+      </section>
+
+      <!-- Column 2: Character Portrait Avatar Cards Roster -->
+      <aside class="roster-panel panel-roster">
+        <div class="roster-header">
+          <div class="roster-title-group">
+            <span>👥 登場人物圖鑑</span>
+            <small id="roster-hint">點擊定位・點「故事手札」閱讀經歷</small>
+          </div>
+          <div class="roster-filter-pills">
+            <button class="filter-chip active" data-filter="all" type="button">全部</button>
+            <button class="filter-chip" data-filter="alive" type="button">存活</button>
+            <button class="filter-chip" data-filter="alert" type="button">受困/高壓</button>
+          </div>
+        </div>
+        <div id="roster-grid" class="roster-grid"></div>
+      </aside>
+
+      <!-- Mobile Tab 3 Inline Story Stream ( effortlessly readable on smartphones ) -->
+      <section class="story-stream-panel panel-stories">
+        <div class="roster-header">
+          <div class="roster-title-group">
+            <span>📖 本回全員個人故事集</span>
+            <small id="story-stream-sub">由常駐敘事 Subagent 依個人經歷與本回遭遇撰寫</small>
+          </div>
+        </div>
+        <div id="mobile-story-stream-list" class="story-stream-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Sticky Bottom Segmented Navigation Bar (Visible <= 900px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="手機版分頁切換">
+    <button class="mob-nav-btn active" data-mob-tab="map" type="button">
+      <span class="mob-nav-icon">🗺️</span>
+      <span class="mob-nav-label">海報與場景</span>
+    </button>
+    <button class="mob-nav-btn" data-mob-tab="roster" type="button">
+      <span class="mob-nav-icon">👥</span>
+      <span class="mob-nav-label" id="mob-roster-tab-label">角色圖鑑</span>
+    </button>
+    <button class="mob-nav-btn" data-mob-tab="stories" type="button">
+      <span class="mob-nav-icon">📖</span>
+      <span class="mob-nav-label">本回故事集</span>
+    </button>
+  </nav>
+
+  <!-- Modal 1: Character Polaroid Journal & Narrative Subagent Story Modal -->
+  <div id="character-modal" class="modal-backdrop hidden">
+    <div class="modal-paper character-modal-paper">
+      <div class="char-modal-topbar">
+        <span class="char-modal-title" id="char-modal-header-title">📖 角色個人手札與故事</span>
+        <div class="char-modal-top-actions">
+          <button id="btn-locate-from-modal" class="desk-btn small-btn" type="button">📍 地圖定位</button>
+          <button id="close-character-modal" class="close-btn" type="button" aria-label="關閉">✕</button>
+        </div>
+      </div>
+      <div id="character-modal-body" class="journal-page"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Full Cast Story Anthology Modal (Desktop & Tablet Reader) -->
+  <div id="story-anthology-modal" class="modal-backdrop hidden">
+    <div class="modal-paper chronicle-modal-paper wide-reader-paper">
+      <div class="char-modal-topbar">
+        <h3 style="margin:0;color:#4a3322;font-size:16px;" id="anthology-modal-title">📖 本回全員個人故事集</h3>
+        <button id="close-story-modal" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc" style="margin:0 0 10px;">常駐敘事 Subagent 綜合每位角色的過往生平、性格執念與本回合最新遭遇所撰寫的個人章節：</p>
+      <div id="desktop-story-stream-list" class="chronicle-scroll-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Historical Chronicle List Modal -->
+  <div id="chronicle-modal" class="modal-backdrop hidden">
+    <div class="modal-paper chronicle-modal-paper">
+      <div class="char-modal-topbar">
+        <h3 style="margin:0;color:#4a3322;font-size:16px;">📜 歷史回合手札紀錄</h3>
+        <button id="close-chronicle-modal" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc" style="margin:0 0 8px;">點選任一歷史回合，可檢視當回劇照海報、關鍵事件與全員故事，或切換主地圖回放：</p>
+      <div id="chronicle-list" class="chronicle-scroll-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Single Historical Tick Detail Card Modal -->
+  <div id="tick-detail-modal" class="modal-backdrop hidden">
+    <div class="modal-paper chronicle-modal-paper">
+      <div class="char-modal-topbar">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button id="back-to-chronicle-btn" class="desk-btn small-btn" type="button">← 返回列表</button>
+          <span id="tick-detail-header-title" style="font-weight:800;color:#4a3322;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">回合紀錄卡</span>
+        </div>
+        <button id="close-tick-detail-modal" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="tick-detail-body" class="chronicle-scroll-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Worldview Charter Modal -->
+  <div id="charter-modal" class="modal-backdrop hidden">
+    <div class="modal-paper chronicle-modal-paper">
+      <div class="char-modal-topbar">
+        <h3 style="margin:0;color:#4a3322;font-size:16px;">⚖️ 劇本世界觀憲章與物理法則</h3>
+        <button id="close-charter-modal" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="charter-modal-body" class="chronicle-scroll-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Observer Event Input & Worldview Gatekeeper Review Modal -->
+  <div id="observer-modal" class="modal-backdrop hidden">
+    <div class="modal-paper observer-paper">
+      <div class="char-modal-topbar">
+        <h3 style="margin:0;color:#4a3322;font-size:16px;">👁️ 投放觀察者事件（含世界觀守門員審核）</h3>
+        <button id="close-observer-modal" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">輸入你想在下一回合觸發的突發狀況、環境異變或線索。系統會先依據本劇本《世界觀憲章》審核合理性：</p>
+      <textarea id="observer-input" rows="4" placeholder="例如：後山突然下起冰冷細雨，村長古厝的木門被陰風吹開一道縫隙，露出神案上的油燈微光⋯⋯"></textarea>
+      <div class="modal-actions">
+        <button id="submit-observer-btn" class="primary-btn" type="button">送交守門員審核並排入佇列</button>
+      </div>
+      <div id="gatekeeper-verdict-box" class="gatekeeper-box hidden"></div>
+      <div class="queue-preview">
+        <h4>📌 已核准待執行觀察者事件佇列</h4>
+        <ul id="observer-queue-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
